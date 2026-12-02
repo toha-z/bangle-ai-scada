@@ -7,10 +7,11 @@ import random
 import threading
 import time
 import webbrowser
+from collections import deque
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Deque, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 from ai.inference import DefectClassifier
@@ -18,6 +19,7 @@ from scada.plc import ConveyorPLC, PLCState
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
+RESULTS_DIR = PROJECT_ROOT / "results"
 DASHBOARD_PATH = Path(__file__).resolve().parent / "dashboard.html"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -25,7 +27,7 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 class InspectionStation:
     """Connects the simulated PLC, dataset feeder, and ResNet18 vision model."""
 
-    def __init__(self, defect_rate: float = 0.25):
+    def __init__(self, defect_rate: float = 0.15):
         self.lock = threading.Lock()
         self.classifier = DefectClassifier()
         self.plc = ConveyorPLC(self.classifier.class_names)
@@ -34,6 +36,14 @@ class InspectionStation:
         self.queued_defects = 0
         self.last_probabilities: Dict[str, float] = {c: 0.0 for c in self.classifier.class_names}
         self.last_image_rel: Optional[str] = None
+
+        self.started_at = time.monotonic()
+        self.pass_bin_count = 0
+        self.reject_bin_count = 0
+        self.bin_capacity = 20
+        self.latency_sum = 0.0
+        self.latency_count = 0
+        self.yield_trend: Deque[dict] = deque(maxlen=40)
 
         self._pulse_until = 0.0
         self._next_cycle_at = 0.0
@@ -75,10 +85,23 @@ class InspectionStation:
         sample = self._pick_sample(force_defect=force_defect)
         rel_path = sample.relative_to(PROJECT_ROOT).as_posix()
         prediction = self.classifier.predict(sample)
-        self.plc.process_inspection(prediction, rel_path)
+        record = self.plc.process_inspection(prediction, rel_path)
+
+        if record.is_defect:
+            self.reject_bin_count += 1
+        else:
+            self.pass_bin_count += 1
+
+        self.latency_sum += record.inference_ms
+        self.latency_count += 1
+        self.yield_trend.append({
+            "id": record.item_id,
+            "yield": round(self.plc.yield_rate, 1),
+            "ms": round(record.inference_ms, 1),
+        })
+
         self.last_probabilities = prediction.probabilities
         self.last_image_rel = rel_path
-        # Hold output coil pulses briefly so the HMI visibly registers each trigger
         self._pulse_until = time.monotonic() + 0.45
 
     def _run_loop(self):
@@ -115,6 +138,22 @@ class InspectionStation:
                 self.plc.reset_counters()
                 self.last_probabilities = {c: 0.0 for c in self.classifier.class_names}
                 self.last_image_rel = None
+                self.pass_bin_count = 0
+                self.reject_bin_count = 0
+                self.latency_sum = 0.0
+                self.latency_count = 0
+                self.yield_trend.clear()
+            elif action == "empty_bins":
+                self.pass_bin_count = 0
+                self.reject_bin_count = 0
+                self.plc._log_alarm("INFO", "OP-005", "Pass and reject sorting bins emptied by operator.")
+            elif action == "trip_fault":
+                self.plc.state = PLCState.FAULT
+                self.plc.coil_motor_run = False
+                self.plc.coil_camera_trigger = False
+                self.plc.coil_rejector_valve = False
+                self.plc.coil_alarm_beacon = True
+                self.plc._log_alarm("CRITICAL", "SIM-401", "Simulated PLC hardware fault latched from simulation panel.")
             elif action == "step":
                 if self.plc.state not in (PLCState.FAULT, PLCState.E_STOP):
                     self._inspect_one_locked(force_defect=False)
@@ -140,6 +179,7 @@ class InspectionStation:
     def snapshot(self) -> dict:
         with self.lock:
             latest = self.plc.history[0] if self.plc.history else None
+            avg_ms = (self.latency_sum / self.latency_count) if self.latency_count else 0.0
             return {
                 "plc": {
                     "state": self.plc.state.value,
@@ -149,6 +189,14 @@ class InspectionStation:
                     "max_consecutive_defects": self.plc.max_consecutive_defects,
                     "consecutive_defects": self.plc.consecutive_defects,
                     "queued_defects": self.queued_defects,
+                    "inputs": {
+                        "start_pb": self.plc.state == PLCState.RUNNING,
+                        "stop_pb": self.plc.state == PLCState.STOPPED,
+                        "estop_nc": self.plc.state != PLCState.E_STOP,
+                        "photo_sensor": self.plc.coil_camera_trigger,
+                        "reject_confirm": self.plc.coil_rejector_valve,
+                        "bin_full": self.reject_bin_count >= self.bin_capacity,
+                    },
                     "coils": {
                         "motor_run": self.plc.coil_motor_run,
                         "camera_trigger": self.plc.coil_camera_trigger,
@@ -156,11 +204,20 @@ class InspectionStation:
                         "alarm_beacon": self.plc.coil_alarm_beacon,
                     },
                 },
+                "bins": {
+                    "pass_count": self.pass_bin_count,
+                    "reject_count": self.reject_bin_count,
+                    "capacity": self.bin_capacity,
+                },
                 "model": {
                     "architecture": "ResNet18",
                     "device": str(self.classifier.device).upper(),
                     "classes": self.classifier.class_names,
+                    "avg_inference_ms": round(avg_ms, 2),
+                    "good_samples": len(self.good_samples),
+                    "defect_samples": len(self.defect_samples),
                 },
+                "uptime_s": int(time.monotonic() - self.started_at),
                 "counters": {
                     "total": self.plc.total_inspected,
                     "good": self.plc.good_count,
@@ -168,6 +225,7 @@ class InspectionStation:
                     "yield_rate": round(self.plc.yield_rate, 2),
                     "defects": dict(self.plc.defect_counts),
                 },
+                "yield_trend": list(self.yield_trend),
                 "latest": (
                     {
                         "item_id": latest.item_id,
@@ -195,7 +253,7 @@ class InspectionStation:
                         "is_defect": r.is_defect,
                         "inference_ms": round(r.inference_ms, 1),
                     }
-                    for r in list(self.plc.history)[:18]
+                    for r in list(self.plc.history)[:30]
                 ],
                 "alarms": [
                     {
@@ -204,9 +262,23 @@ class InspectionStation:
                         "code": a.code,
                         "message": a.message,
                     }
-                    for a in list(self.plc.alarms)[:25]
+                    for a in list(self.plc.alarms)[:50]
                 ],
             }
+
+    def evaluation_summary(self) -> dict:
+        metrics = {}
+        report = "Classification report not found in results/."
+        metrics_file = RESULTS_DIR / "metrics.json"
+        report_file = RESULTS_DIR / "classification_report.txt"
+        if metrics_file.is_file():
+            try:
+                metrics = json.loads(metrics_file.read_text(encoding="utf-8"))
+            except ValueError:
+                metrics = {}
+        if report_file.is_file():
+            report = report_file.read_text(encoding="utf-8")
+        return {"metrics": metrics, "report": report}
 
     def export_csv(self) -> bytes:
         with self.lock:
@@ -231,10 +303,10 @@ class InspectionStation:
 
 def build_handler(station: InspectionStation):
     data_root = DATA_DIR.resolve()
+    results_root = RESULTS_DIR.resolve()
 
     class SCADAHandler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
-            # Keep terminal output quiet during frequent HMI polling
             pass
 
         def _send_json(self, data: dict, status: int = HTTPStatus.OK):
@@ -253,6 +325,19 @@ def build_handler(station: InspectionStation):
             raw = self.rfile.read(length)
             return json.loads(raw.decode("utf-8"))
 
+        def _send_file(self, target: Path, allowed_root: Path):
+            resolved = target.resolve()
+            if not resolved.is_file() or allowed_root not in resolved.parents:
+                self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+                return
+            mime, _ = mimetypes.guess_type(str(resolved))
+            payload = resolved.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", mime or "application/octet-stream")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
         def do_GET(self):
             parsed = urlparse(self.path)
 
@@ -269,6 +354,10 @@ def build_handler(station: InspectionStation):
                 self._send_json(station.snapshot())
                 return
 
+            if parsed.path == "/api/eval":
+                self._send_json(station.evaluation_summary())
+                return
+
             if parsed.path == "/api/export":
                 csv_bytes = station.export_csv()
                 self.send_response(HTTPStatus.OK)
@@ -280,19 +369,13 @@ def build_handler(station: InspectionStation):
                 return
 
             if parsed.path == "/api/image":
-                query = parse_qs(parsed.query)
-                rel = query.get("path", [""])[0]
-                target = (PROJECT_ROOT / rel).resolve()
-                if not target.is_file() or data_root not in target.parents:
-                    self.send_error(HTTPStatus.NOT_FOUND, "Image not found")
-                    return
-                mime, _ = mimetypes.guess_type(str(target))
-                img_bytes = target.read_bytes()
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", mime or "image/jpeg")
-                self.send_header("Content-Length", str(len(img_bytes)))
-                self.end_headers()
-                self.wfile.write(img_bytes)
+                rel = parse_qs(parsed.query).get("path", [""])[0]
+                self._send_file(PROJECT_ROOT / rel, data_root)
+                return
+
+            if parsed.path == "/api/result":
+                name = parse_qs(parsed.query).get("file", [""])[0]
+                self._send_file(RESULTS_DIR / name, results_root)
                 return
 
             self.send_error(HTTPStatus.NOT_FOUND)

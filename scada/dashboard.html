@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LINE-01 Vision Inspection SCADA</title>
+  <title>LINE-01 Fabric Vision SCADA HMI</title>
   <style>
     :root {
       --bg: #0d1218;
@@ -32,7 +32,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 20px;
+      padding: 10px 20px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
     }
@@ -82,20 +82,49 @@
       50% { opacity: 0.55; }
     }
 
-    main {
-      display: grid;
-      grid-template-columns: 310px 1fr 340px;
-      gap: 14px;
-      padding: 14px 20px 20px;
-      max-width: 1600px;
-      margin: 0 auto;
+    nav.scada-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 20px;
+      background: #10161e;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
     }
 
-    .col {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .nav-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
     }
+
+    .nav-btn:hover { background: var(--panel-alt); color: var(--text); }
+    .nav-btn.active {
+      background: #0c4a6e;
+      border-color: var(--blue);
+      color: #f0f9ff;
+    }
+
+    .container {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+    }
+
+    .window-view { display: none; }
+    .window-view.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-left { display: grid; grid-template-columns: 330px 1fr; gap: 14px; }
+    .grid-right { display: grid; grid-template-columns: 1fr 380px; gap: 14px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
 
     .card {
       background: var(--panel);
@@ -116,22 +145,19 @@
       align-items: center;
     }
 
-    .btn-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     button {
       cursor: pointer;
       border: 1px solid var(--border);
       border-radius: 3px;
-      padding: 9px 10px;
+      padding: 9px 12px;
       font-weight: 600;
       font-size: 12px;
       color: var(--text);
       background: var(--panel-alt);
-      transition: background 0.12s, border-color 0.12s;
+      transition: background 0.12s;
     }
 
     button:hover { background: #222e3c; }
@@ -142,184 +168,28 @@
     .btn-stop { background: #451a03; border-color: #f59e0b; color: #fef3c7; }
     .btn-stop:hover { background: #78350f; }
     .btn-estop {
-      grid-column: span 2;
       background: #7f1d1d;
       border-color: #ef4444;
       color: #fee2e2;
-      font-size: 13px;
-      letter-spacing: 0.06em;
-      padding: 11px;
+      letter-spacing: 0.05em;
     }
     .btn-estop:hover { background: #991b1b; }
     .btn-reset { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; }
     .btn-reset:hover { background: #075985; }
     .btn-warn { border-color: #b45309; color: #fcd34d; }
-
-    .control-row {
-      margin-top: 12px;
-    }
-
-    .control-row label {
-      display: flex;
-      justify-content: space-between;
-      color: var(--muted);
-      font-size: 12px;
-      margin-bottom: 4px;
-      font-family: Consolas, monospace;
-    }
-
-    .control-row input[type="range"] {
-      width: 100%;
-      accent-color: var(--blue);
-    }
-
-    .coil-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .coil {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 7px 10px;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      font-family: Consolas, monospace;
-      font-size: 12px;
-    }
-
-    .led {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #334155;
-      border: 1px solid #475569;
-    }
-
-    .led.on-green { background: var(--green); box-shadow: 0 0 8px var(--green); border-color: #86efac; }
-    .led.on-blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); border-color: #bae6fd; }
-    .led.on-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); border-color: #fde68a; }
-    .led.on-red { background: var(--red); box-shadow: 0 0 8px var(--red); border-color: #fca5a5; }
-
-    .conveyor-box {
-      background: #0a0f14;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 10px;
-    }
-
-    .belt-track {
-      stroke-dasharray: 12 10;
-    }
-
-    .belt-running .belt-track {
-      animation: belt-move 0.6s linear infinite;
-    }
-
-    @keyframes belt-move {
-      from { stroke-dashoffset: 22; }
-      to { stroke-dashoffset: 0; }
-    }
-
-    .vision-grid {
-      display: grid;
-      grid-template-columns: 230px 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-
-    .cam-frame {
-      width: 230px;
-      height: 230px;
-      background: #090d12;
-      border: 2px solid var(--border);
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .cam-frame.pass { border-color: var(--green); }
-    .cam-frame.reject { border-color: var(--red); }
-
-    .cam-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .cam-placeholder {
-      color: var(--muted);
-      font-family: Consolas, monospace;
-      font-size: 12px;
-      text-align: center;
-      padding: 12px;
-    }
-
-    .verdict-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .verdict-label {
-      font-size: 20px;
-      font-weight: 700;
-      font-family: Consolas, monospace;
-      text-transform: uppercase;
-    }
-
-    .verdict-pass { color: var(--green); }
-    .verdict-reject { color: var(--red); }
-
-    .prob-row {
-      margin-bottom: 7px;
-    }
-
-    .prob-head {
-      display: flex;
-      justify-content: space-between;
-      font-family: Consolas, monospace;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-
-    .bar-bg {
-      height: 7px;
-      background: #0a0f14;
-      border-radius: 2px;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      background: var(--blue);
-      transition: width 0.2s;
-    }
-
-    .bar-fill.defect-bar { background: var(--red); }
-    .bar-fill.good-bar { background: var(--green); }
+    .span-2 { grid-column: span 2; }
 
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+      gap: 12px;
     }
 
     .kpi {
       background: var(--panel-alt);
       border: 1px solid var(--border);
       border-radius: 3px;
-      padding: 10px;
+      padding: 12px;
     }
 
     .kpi-label {
@@ -330,11 +200,145 @@
     }
 
     .kpi-val {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
       font-family: Consolas, monospace;
       margin-top: 4px;
     }
+
+    .conveyor-box {
+      background: #0a0f14;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+    }
+
+    .belt-track { stroke-dasharray: 12 10; }
+    .belt-running .belt-track { animation: belt-move 0.6s linear infinite; }
+    @keyframes belt-move {
+      from { stroke-dashoffset: 22; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .control-row { margin-top: 12px; }
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+      font-family: Consolas, monospace;
+    }
+    .control-row input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+    .vision-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .cam-frame {
+      width: 260px;
+      height: 260px;
+      background: #090d12;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .cam-frame.pass { border-color: var(--green); }
+    .cam-frame.reject { border-color: var(--red); }
+    .cam-frame img { width: 100%; height: 100%; object-fit: cover; }
+    .cam-placeholder { color: var(--muted); font-family: Consolas, monospace; font-size: 12px; }
+
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .verdict-label {
+      font-size: 22px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      text-transform: uppercase;
+    }
+    .verdict-pass { color: var(--green); }
+    .verdict-reject { color: var(--red); }
+
+    .prob-row { margin-bottom: 8px; }
+    .prob-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .bar-bg { height: 8px; background: #0a0f14; border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--blue); transition: width 0.2s; }
+    .bar-fill.defect-bar { background: var(--red); }
+    .bar-fill.good-bar { background: var(--green); }
+
+    .io-list { display: flex; flex-direction: column; gap: 7px; }
+    .io-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .led {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #334155;
+      border: 1px solid #475569;
+    }
+    .led.on-green { background: var(--green); box-shadow: 0 0 8px var(--green); border-color: #86efac; }
+    .led.on-blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); border-color: #bae6fd; }
+    .led.on-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); border-color: #fde68a; }
+    .led.on-red { background: var(--red); box-shadow: 0 0 8px var(--red); border-color: #fca5a5; }
+
+    .sm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .sm-node {
+      text-align: center;
+      padding: 14px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      font-family: Consolas, monospace;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .sm-node.active-STOPPED { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+    .sm-node.active-RUNNING { border-color: var(--green); color: var(--green); background: rgba(34, 197, 94, 0.14); }
+    .sm-node.active-FAULT, .sm-node.active-E-STOP {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .interlock-meter { display: flex; gap: 6px; margin-top: 8px; }
+    .interlock-slot {
+      flex: 1;
+      height: 10px;
+      background: #0a0f14;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+    }
+    .interlock-slot.active { background: var(--red); border-color: #fca5a5; }
 
     table {
       width: 100%;
@@ -342,13 +346,11 @@
       font-family: Consolas, monospace;
       font-size: 11.5px;
     }
-
     th, td {
       text-align: left;
-      padding: 6px 6px;
+      padding: 7px 6px;
       border-bottom: 1px solid var(--border);
     }
-
     th {
       color: var(--muted);
       font-weight: 600;
@@ -356,24 +358,19 @@
       text-transform: uppercase;
     }
 
-    .scroll-box {
-      max-height: 245px;
-      overflow-y: auto;
-    }
+    .scroll-box { max-height: 290px; overflow-y: auto; }
 
     .alarm-item {
-      padding: 6px 8px;
+      padding: 7px 9px;
       border-left: 3px solid var(--blue);
       background: var(--panel-alt);
       margin-bottom: 6px;
       border-radius: 0 3px 3px 0;
-      font-size: 11.5px;
+      font-size: 12px;
       line-height: 1.35;
     }
-
     .alarm-WARN { border-left-color: var(--amber); }
     .alarm-CRITICAL { border-left-color: var(--red); background: rgba(239, 68, 68, 0.1); }
-
     .alarm-head {
       display: flex;
       justify-content: space-between;
@@ -383,27 +380,40 @@
       margin-bottom: 2px;
     }
 
-    .interlock-meter {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
+    .plot-img {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #0a0f14;
     }
 
-    .interlock-slot {
-      flex: 1;
-      height: 8px;
+    pre.report-box {
       background: #0a0f14;
       border: 1px solid var(--border);
-      border-radius: 2px;
+      border-radius: 4px;
+      padding: 12px;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      line-height: 1.45;
     }
 
-    .interlock-slot.active {
-      background: var(--red);
-      border-color: #fca5a5;
+    .summary-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
+    .summary-card h3 { font-size: 12px; color: var(--blue); text-transform: uppercase; letter-spacing: 0.05em; }
+    .summary-card p { color: var(--muted); font-family: Consolas, monospace; font-size: 12px; }
 
-    @media (max-width: 1200px) {
-      main { grid-template-columns: 1fr; }
+    @media (max-width: 1100px) {
+      .grid-2, .grid-3, .grid-left, .grid-right, .vision-grid { grid-template-columns: 1fr; }
+      .kpi-grid, .sm-grid { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -419,160 +429,406 @@
     </div>
   </header>
 
-  <main>
-    <!-- Left column: Operator Controls & PLC I/O -->
-    <div class="col">
-      <div class="card">
-        <div class="card-title">PLC Operator Panel</div>
-        <div class="btn-grid">
-          <button class="btn-start" onclick="sendControl('start')">START LINE</button>
-          <button class="btn-stop" onclick="sendControl('stop')">STOP LINE</button>
-          <button class="btn-reset" onclick="sendControl('reset_fault')">RESET FAULT</button>
-          <button onclick="sendControl('reset_counters')">CLEAR BATCH</button>
-          <button onclick="sendControl('step')">SINGLE INSPECT</button>
-          <button class="btn-warn" onclick="sendControl('inject_defect')">INJECT DEFECT</button>
-          <button class="btn-estop" onclick="sendControl('estop')">EMERGENCY STOP (E-STOP)</button>
+  <nav class="scada-tabs">
+    <button class="nav-btn active" data-win="win-main" onclick="switchWindow('win-main')">1. Main Window</button>
+    <button class="nav-btn" data-win="win-proc1" onclick="switchWindow('win-proc1')">2. Process 1: Vision &amp; Conveyor</button>
+    <button class="nav-btn" data-win="win-proc2" onclick="switchWindow('win-proc2')">3. Process 2: Sorting &amp; Rejector</button>
+    <button class="nav-btn" data-win="win-stats" onclick="switchWindow('win-stats')">4. Statistics</button>
+    <button class="nav-btn" data-win="win-plc" onclick="switchWindow('win-plc')">5. PLC Simulation</button>
+    <button class="nav-btn" data-win="win-alarms" onclick="switchWindow('win-alarms')">6. Alarms &amp; Diagnostics</button>
+  </nav>
+
+  <div class="container">
+    <!-- WINDOW 1: MAIN WINDOW -->
+    <section id="win-main" class="window-view active">
+      <div class="stack">
+        <div class="card">
+          <div class="card-title">
+            <span>Line Master Control</span>
+            <span id="mainBeltStatus" style="font-family: Consolas, monospace;">STOPPED</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn-start" onclick="sendControl('start')">START LINE</button>
+            <button class="btn-stop" onclick="sendControl('stop')">STOP LINE</button>
+            <button class="btn-reset" onclick="sendControl('reset_fault')">RESET FAULT</button>
+            <button onclick="sendControl('step')">SINGLE INSPECT</button>
+            <button class="btn-warn" onclick="sendControl('inject_defect')">INJECT DEFECT</button>
+            <button class="btn-estop" onclick="sendControl('estop')">EMERGENCY STOP (E-STOP)</button>
+          </div>
         </div>
 
-        <div class="control-row">
-          <label><span>Belt Speed</span><span id="speedVal">0.60 m/s</span></label>
-          <input id="speedInput" type="range" min="0.2" max="1.5" step="0.1" value="0.6" onchange="sendSettings()">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Total Inspected</div><div id="mainKpiTotal" class="kpi-val">0</div></div>
+          <div class="kpi"><div class="kpi-label">Passed (Good)</div><div id="mainKpiGood" class="kpi-val" style="color: var(--green);">0</div></div>
+          <div class="kpi"><div class="kpi-label">Rejected (Defects)</div><div id="mainKpiReject" class="kpi-val" style="color: var(--red);">0</div></div>
+          <div class="kpi"><div class="kpi-label">Yield Rate</div><div id="mainKpiYield" class="kpi-val">100.0%</div></div>
         </div>
 
-        <div class="control-row">
-          <label><span>Confidence Threshold</span><span id="threshVal">70%</span></label>
-          <input id="threshInput" type="range" min="0.50" max="0.99" step="0.01" value="0.70" onchange="sendSettings()">
+        <div class="card">
+          <div class="card-title">Production Line Overview (LINE-01)</div>
+          <div class="conveyor-box">
+            <svg id="mainSvg" viewBox="0 0 760 155" width="100%" height="150">
+              <rect x="235" y="10" width="100" height="32" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <text x="285" y="30" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Consolas">CAM-01 AI</text>
+              <polygon id="mainCamBeam" points="266,42 304,42 322,88 248,88" fill="#38bdf8" opacity="0.06"/>
+
+              <rect x="475" y="10" width="110" height="32" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <text x="530" y="30" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Consolas">REJECTOR</text>
+              <rect id="mainPistonRod" x="526" y="42" width="8" height="22" fill="#64748b"/>
+
+              <rect x="24" y="88" width="712" height="26" rx="13" fill="#182230" stroke="#475569" stroke-width="2"/>
+              <line class="belt-track" x1="42" y1="101" x2="718" y2="101" stroke="#38bdf8" stroke-width="3" opacity="0.7"/>
+              <circle cx="38" cy="101" r="8" fill="#334155" stroke="#64748b"/>
+              <circle cx="722" cy="101" r="8" fill="#334155" stroke="#64748b"/>
+
+              <rect x="488" y="124" width="84" height="24" rx="2" fill="#2b1215" stroke="#7f1d1d"/>
+              <text x="530" y="140" text-anchor="middle" fill="#fca5a5" font-size="10" font-family="Consolas">REJECT BIN</text>
+
+              <rect x="645" y="124" width="84" height="24" rx="2" fill="#0d291a" stroke="#166534"/>
+              <text x="687" y="140" text-anchor="middle" fill="#86efac" font-size="10" font-family="Consolas">PASS OUT</text>
+            </svg>
+          </div>
         </div>
 
-        <div class="control-row">
-          <label><span>Sim Defect Feed Rate</span><span id="rateVal">25%</span></label>
-          <input id="rateInput" type="range" min="0.00" max="1.00" step="0.05" value="0.25" onchange="sendSettings()">
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>PLC Digital Outputs (Coils)</span>
-          <span id="interlockText" style="font-family: Consolas, monospace;">STREAK 0/3</span>
-        </div>
-        <div class="coil-list">
-          <div class="coil"><span>Q0.0 CONVEYOR_MOTOR</span><span id="coilMotor" class="led"></span></div>
-          <div class="coil"><span>Q0.1 CAMERA_TRIGGER</span><span id="coilCam" class="led"></span></div>
-          <div class="coil"><span>Q0.2 REJECTOR_VALVE</span><span id="coilReject" class="led"></span></div>
-          <div class="coil"><span>Q0.3 ALARM_BEACON</span><span id="coilAlarm" class="led"></span></div>
-        </div>
-        <div style="margin-top: 12px; font-size: 11px; color: var(--muted);">
-          Consecutive Reject Interlock
-          <div class="interlock-meter">
-            <div id="slot1" class="interlock-slot"></div>
-            <div id="slot2" class="interlock-slot"></div>
-            <div id="slot3" class="interlock-slot"></div>
+        <div class="grid-3">
+          <div class="summary-card">
+            <h3>Station 1: Optical Vision</h3>
+            <p id="mainVisionSummary">Waiting for first sample...</p>
+            <button onclick="switchWindow('win-proc1')">Open Vision Window</button>
+          </div>
+          <div class="summary-card">
+            <h3>Station 2: Pneumatic Sorting</h3>
+            <p id="mainSortSummary">Reject bin: 0 / 20 | Streak: 0/3</p>
+            <button onclick="switchWindow('win-proc2')">Open Sorting Window</button>
+          </div>
+          <div class="summary-card">
+            <h3>Latest PLC Event</h3>
+            <p id="mainAlarmSummary">PLC initialized in STOPPED state.</p>
+            <button onclick="switchWindow('win-alarms')">Open Alarm Log</button>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="card-title">Defect Distribution</div>
-        <div id="defectBars"></div>
-      </div>
-    </div>
-
-    <!-- Center column: Conveyor Mimic, Live Vision Feed, KPIs -->
-    <div class="col">
-      <div class="card">
-        <div class="card-title">
-          <span>Conveyor Mimic Diagram</span>
-          <span id="beltStatusText" style="font-family: Consolas, monospace;">MOTOR IDLE</span>
-        </div>
-        <div class="conveyor-box">
-          <svg id="conveyorSvg" viewBox="0 0 680 155" width="100%" height="150">
-            <!-- Vision Camera Unit -->
-            <rect x="215" y="10" width="90" height="32" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-            <text x="260" y="30" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Consolas">CAM-01</text>
-            <polygon id="camBeam" points="242,42 278,42 295,88 225,88" fill="#38bdf8" opacity="0.06"/>
-
-            <!-- Rejector Actuator -->
-            <rect x="435" y="10" width="96" height="32" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-            <text x="483" y="30" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Consolas">REJECTOR</text>
-            <rect id="pistonRod" x="479" y="42" width="8" height="22" fill="#64748b"/>
-
-            <!-- Conveyor Belt Frame -->
-            <rect x="24" y="88" width="632" height="26" rx="13" fill="#182230" stroke="#475569" stroke-width="2"/>
-            <line class="belt-track" x1="40" y1="101" x2="640" y2="101" stroke="#38bdf8" stroke-width="3" opacity="0.7"/>
-            <circle cx="38" cy="101" r="8" fill="#334155" stroke="#64748b"/>
-            <circle cx="642" cy="101" r="8" fill="#334155" stroke="#64748b"/>
-
-            <!-- Status Indicators on Diagram -->
-            <rect x="443" y="124" width="80" height="24" rx="2" fill="#2b1215" stroke="#7f1d1d"/>
-            <text x="483" y="140" text-anchor="middle" fill="#fca5a5" font-size="10" font-family="Consolas">REJECT BIN</text>
-
-            <rect x="575" y="124" width="80" height="24" rx="2" fill="#0d291a" stroke="#166534"/>
-            <text x="615" y="140" text-anchor="middle" fill="#86efac" font-size="10" font-family="Consolas">PASS OUT</text>
-          </svg>
-        </div>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi"><div class="kpi-label">Inspected</div><div id="kpiTotal" class="kpi-val">0</div></div>
-        <div class="kpi"><div class="kpi-label">Passed</div><div id="kpiGood" class="kpi-val" style="color: var(--green);">0</div></div>
-        <div class="kpi"><div class="kpi-label">Rejected</div><div id="kpiReject" class="kpi-val" style="color: var(--red);">0</div></div>
-        <div class="kpi"><div class="kpi-label">Yield Rate</div><div id="kpiYield" class="kpi-val">100.0%</div></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>Live Optical Inspection (CAM-01)</span>
-          <span id="latencyMeta" style="font-family: Consolas, monospace;">LATENCY: -- ms</span>
-        </div>
-        <div class="vision-grid">
-          <div id="camFrame" class="cam-frame">
-            <div class="cam-placeholder">Waiting for trigger...</div>
-          </div>
-          <div>
-            <div class="verdict-row">
-              <span id="verdictLabel" class="verdict-label">IDLE</span>
-              <span id="verdictAction" style="font-family: Consolas, monospace; font-weight: 700;">--</span>
+    <!-- WINDOW 2: PROCESS WINDOW 1 (VISION & CONVEYOR) -->
+    <section id="win-proc1" class="window-view">
+      <div class="grid-left">
+        <div class="stack">
+          <div class="card">
+            <div class="card-title">Conveyor Drive Controls</div>
+            <div class="btn-grid">
+              <button class="btn-start" onclick="sendControl('start')">START BELT</button>
+              <button class="btn-stop" onclick="sendControl('stop')">STOP BELT</button>
+              <button class="span-2" onclick="sendControl('step')">TRIGGER SINGLE FRAME</button>
             </div>
-            <div id="probBars"></div>
+            <div class="control-row">
+              <label><span>Belt Speed</span><span id="speedVal">0.60 m/s</span></label>
+              <input id="speedInput" type="range" min="0.2" max="1.5" step="0.1" value="0.6" onchange="sendSetting('belt_speed_mps', this.value)">
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Station 1 Mimic</span>
+              <span id="p1BeltStatus" style="font-family: Consolas, monospace;">IDLE</span>
+            </div>
+            <div class="conveyor-box">
+              <svg id="p1Svg" viewBox="0 0 300 140" width="100%" height="135">
+                <rect x="95" y="10" width="110" height="32" rx="3" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="150" y="30" text-anchor="middle" fill="#e0f2fe" font-size="11" font-family="Consolas">CAM-01 OPTICS</text>
+                <polygon id="p1CamBeam" points="130,42 170,42 195,92 105,92" fill="#38bdf8" opacity="0.08"/>
+                <rect x="14" y="92" width="272" height="24" rx="12" fill="#182230" stroke="#475569" stroke-width="2"/>
+                <line class="belt-track" x1="30" y1="104" x2="270" y2="104" stroke="#38bdf8" stroke-width="3"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Live Optical Inspection (CAM-01 // ResNet18)</span>
+            <span id="p1LatencyMeta" style="font-family: Consolas, monospace;">LATENCY: -- ms</span>
+          </div>
+          <div class="vision-grid">
+            <div id="camFrame" class="cam-frame">
+              <div class="cam-placeholder">Waiting for trigger...</div>
+            </div>
+            <div>
+              <div class="verdict-row">
+                <span id="verdictLabel" class="verdict-label">IDLE</span>
+                <span id="verdictAction" style="font-family: Consolas, monospace; font-weight: 700;">--</span>
+              </div>
+              <div id="probBars"></div>
+            </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="card-title">
-          <span>Recent Inspections</span>
-          <button style="padding: 4px 8px; font-size: 11px;" onclick="window.location='/api/export'">EXPORT CSV</button>
+    <!-- WINDOW 3: PROCESS WINDOW 2 (SORTING & REJECTOR) -->
+    <section id="win-proc2" class="window-view">
+      <div class="grid-left">
+        <div class="stack">
+          <div class="card">
+            <div class="card-title">Rejector &amp; Quality Parameters</div>
+            <div class="btn-grid">
+              <button class="btn-warn" onclick="sendControl('inject_defect')">INJECT DEFECT</button>
+              <button class="btn-reset" onclick="sendControl('reset_fault')">RESET INTERLOCK</button>
+              <button class="span-2" onclick="sendControl('empty_bins')">EMPTY SORTING BINS</button>
+            </div>
+
+            <div class="control-row">
+              <label><span>Confidence Threshold</span><span id="threshVal">70%</span></label>
+              <input id="threshInput" type="range" min="0.50" max="0.99" step="0.01" value="0.70" onchange="sendSetting('confidence_threshold', this.value)">
+            </div>
+
+            <div class="control-row">
+              <label><span>Sim Defect Feed Rate</span><span id="rateVal">15%</span></label>
+              <input id="rateInput" type="range" min="0.00" max="1.00" step="0.05" value="0.15" onchange="sendSetting('defect_rate', this.value)">
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Consecutive Reject Interlock</span>
+              <span id="p2StreakText" style="font-family: Consolas, monospace;">0 / 3</span>
+            </div>
+            <div class="interlock-meter">
+              <div id="slot1" class="interlock-slot"></div>
+              <div id="slot2" class="interlock-slot"></div>
+              <div id="slot3" class="interlock-slot"></div>
+            </div>
+            <p style="margin-top: 10px; color: var(--muted); font-size: 11.5px;">
+              Three consecutive defective or low-confidence items automatically trip PLC fault INT-301 and halt the belt.
+            </p>
+          </div>
         </div>
-        <div class="scroll-box">
+
+        <div class="stack">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">
+                <span>Pneumatic Rejector Actuator</span>
+                <span id="p2RejectStatus" style="font-family: Consolas, monospace;">RETRACTED</span>
+              </div>
+              <div class="conveyor-box">
+                <svg viewBox="0 0 320 140" width="100%" height="135">
+                  <rect x="105" y="10" width="110" height="32" rx="3" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+                  <text x="160" y="30" text-anchor="middle" fill="#fef3c7" font-size="11" font-family="Consolas">VALVE Q0.2</text>
+                  <rect id="p2PistonRod" x="155" y="42" width="10" height="24" fill="#64748b"/>
+                  <rect x="20" y="92" width="280" height="20" rx="10" fill="#182230" stroke="#475569" stroke-width="2"/>
+                  <rect x="115" y="116" width="90" height="20" rx="2" fill="#2b1215" stroke="#7f1d1d"/>
+                  <text x="160" y="130" text-anchor="middle" fill="#fca5a5" font-size="10" font-family="Consolas">REJECT CHUTE</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>Sorting Bin Levels</span>
+                <span id="binAlertBadge" style="font-family: Consolas, monospace; color: var(--green);">OK</span>
+              </div>
+              <div class="prob-row" style="margin-top: 14px;">
+                <div class="prob-head"><span>PASS BIN</span><span id="passBinText">0 / 20</span></div>
+                <div class="bar-bg" style="height: 14px;"><div id="passBinBar" class="bar-fill good-bar" style="width: 0%;"></div></div>
+              </div>
+              <div class="prob-row" style="margin-top: 18px;">
+                <div class="prob-head"><span>REJECT BIN (I0.5 FULL SENSOR)</span><span id="rejectBinText">0 / 20</span></div>
+                <div class="bar-bg" style="height: 14px;"><div id="rejectBinBar" class="bar-fill defect-bar" style="width: 0%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Recent Diverted / Rejected Items</div>
+            <div class="scroll-box">
+              <table>
+                <thead>
+                  <tr><th>#</th><th>Time</th><th>Detected Defect</th><th>Confidence</th><th>Action</th></tr>
+                </thead>
+                <tbody id="rejectHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WINDOW 4: STATISTICS WINDOW -->
+    <section id="win-stats" class="window-view">
+      <div class="stack">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Batch Inspected</div><div id="statKpiTotal" class="kpi-val">0</div></div>
+          <div class="kpi"><div class="kpi-label">Good Count</div><div id="statKpiGood" class="kpi-val" style="color: var(--green);">0</div></div>
+          <div class="kpi"><div class="kpi-label">Reject Count</div><div id="statKpiReject" class="kpi-val" style="color: var(--red);">0</div></div>
+          <div class="kpi"><div class="kpi-label">Batch Yield</div><div id="statKpiYield" class="kpi-val">100.0%</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>Live Yield Rate Trend (%)</span>
+              <span id="yieldChartInfo" style="font-family: Consolas, monospace;">No samples yet</span>
+            </div>
+            <div class="conveyor-box">
+              <svg id="yieldChartSvg" viewBox="0 0 500 150" width="100%" height="150"></svg>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Live Defect Class Distribution</div>
+            <div id="defectBars"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Inspection History Log</span>
+            <div class="btn-row">
+              <button style="padding: 5px 10px; font-size: 11px;" onclick="sendControl('reset_counters')">CLEAR BATCH</button>
+              <button class="btn-reset" style="padding: 5px 10px; font-size: 11px;" onclick="window.location='/api/export'">EXPORT CSV</button>
+            </div>
+          </div>
+          <div class="scroll-box">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Time</th><th>Class</th><th>Confidence</th><th>Latency</th><th>Action</th></tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Offline Model Validation Metrics (ResNet18 — 96.78% Val Accuracy)</div>
+          <div class="grid-2" style="margin-bottom: 14px;">
+            <div>
+              <div style="color: var(--muted); font-size: 11px; margin-bottom: 6px;">TRAINING &amp; VALIDATION CURVES</div>
+              <img class="plot-img" src="/api/result?file=training_curves.png" alt="Training curves">
+            </div>
+            <div>
+              <div style="color: var(--muted); font-size: 11px; margin-bottom: 6px;">CONFUSION MATRIX</div>
+              <img class="plot-img" src="/api/result?file=confusion_matrix.png" alt="Confusion matrix">
+            </div>
+          </div>
+          <pre id="evalReportText" class="report-box">Loading classification report...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- WINDOW 5: PLC SIMULATION WINDOW -->
+    <section id="win-plc" class="window-view">
+      <div class="stack">
+        <div class="card">
+          <div class="card-title">PLC Finite State Machine (Active State Highlighted)</div>
+          <div class="sm-grid">
+            <div id="smStopped" class="sm-node">STOPPED</div>
+            <div id="smRunning" class="sm-node">RUNNING</div>
+            <div id="smFault" class="sm-node">FAULT (LATCHED)</div>
+            <div id="smEstop" class="sm-node">E-STOP (SAFETY)</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">Digital Inputs (Simulated I0.x)</div>
+            <div class="io-list">
+              <div class="io-row"><span>I0.0 START_PB</span><span id="inStart" class="led"></span></div>
+              <div class="io-row"><span>I0.1 STOP_PB</span><span id="inStop" class="led"></span></div>
+              <div class="io-row"><span>I0.2 ESTOP_NC (Healthy)</span><span id="inEstopNc" class="led"></span></div>
+              <div class="io-row"><span>I0.3 PHOTO_SENSOR</span><span id="inPhoto" class="led"></span></div>
+              <div class="io-row"><span>I0.4 REJECT_CONFIRM</span><span id="inRejectConfirm" class="led"></span></div>
+              <div class="io-row"><span>I0.5 REJECT_BIN_FULL</span><span id="inBinFull" class="led"></span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Digital Outputs / Coils (Q0.x)</div>
+            <div class="io-list">
+              <div class="io-row"><span>Q0.0 CONVEYOR_MOTOR</span><span id="coilMotor" class="led"></span></div>
+              <div class="io-row"><span>Q0.1 CAMERA_TRIGGER</span><span id="coilCam" class="led"></span></div>
+              <div class="io-row"><span>Q0.2 REJECTOR_VALVE</span><span id="coilReject" class="led"></span></div>
+              <div class="io-row"><span>Q0.3 ALARM_BEACON</span><span id="coilAlarm" class="led"></span></div>
+            </div>
+            <div style="margin-top: 14px;" class="card-title">Simulation Test Controls</div>
+            <div class="btn-grid">
+              <button class="btn-start" onclick="sendControl('start')">START</button>
+              <button class="btn-stop" onclick="sendControl('stop')">STOP</button>
+              <button class="btn-warn" onclick="sendControl('inject_defect')">INJECT DEFECT</button>
+              <button class="btn-warn" onclick="sendControl('trip_fault')">SIMULATE FAULT</button>
+              <button class="btn-reset" onclick="sendControl('reset_fault')">RESET FAULT</button>
+              <button class="btn-estop" onclick="sendControl('estop')">E-STOP</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Holding Registers (Memory Words)</div>
+            <table>
+              <thead><tr><th>Address</th><th>Tag</th><th>Value</th></tr></thead>
+              <tbody>
+                <tr><td>MW0</td><td>PLC_STATE</td><td id="regState">STOPPED</td></tr>
+                <tr><td>MW2</td><td>BELT_SPEED_MPS</td><td id="regSpeed">0.60</td></tr>
+                <tr><td>MW4</td><td>CONF_THRESHOLD</td><td id="regThresh">0.70</td></tr>
+                <tr><td>MW6</td><td>TOTAL_COUNT</td><td id="regTotal">0</td></tr>
+                <tr><td>MW8</td><td>DEFECT_STREAK</td><td id="regStreak">0 / 3</td></tr>
+                <tr><td>MW10</td><td>YIELD_PCT</td><td id="regYield">100.0%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WINDOW 6: ADDITIONAL WINDOW (ALARMS & DIAGNOSTICS) -->
+    <section id="win-alarms" class="window-view">
+      <div class="grid-right">
+        <div class="card">
+          <div class="card-title">
+            <span>PLC Alarm &amp; Event Log</span>
+            <div class="btn-row">
+              <button style="padding: 4px 8px; font-size: 11px;" onclick="setAlarmFilter('ALL')">ALL</button>
+              <button style="padding: 4px 8px; font-size: 11px; color: var(--red);" onclick="setAlarmFilter('CRITICAL')">CRITICAL (<span id="alarmCountCrit">0</span>)</button>
+              <button style="padding: 4px 8px; font-size: 11px; color: var(--amber);" onclick="setAlarmFilter('WARN')">WARN (<span id="alarmCountWarn">0</span>)</button>
+              <button style="padding: 4px 8px; font-size: 11px; color: var(--blue);" onclick="setAlarmFilter('INFO')">INFO (<span id="alarmCountInfo">0</span>)</button>
+            </div>
+          </div>
+          <div id="alarmList" style="max-height: 540px; overflow-y: auto;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">System &amp; AI Diagnostics</div>
           <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Time</th>
-                <th>Class</th>
-                <th>Conf</th>
-                <th>Latency</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody"></tbody>
+            <tbody>
+              <tr><td>Model Architecture</td><td id="diagArch">ResNet18</td></tr>
+              <tr><td>Inference Device</td><td id="diagDevice">--</td></tr>
+              <tr><td>Best Val Accuracy</td><td id="diagValAcc">96.78%</td></tr>
+              <tr><td>Avg Inference Time</td><td id="diagAvgMs">-- ms</td></tr>
+              <tr><td>Indexed Samples</td><td id="diagSamples">--</td></tr>
+              <tr><td>Server Uptime</td><td id="diagUptime">0 s</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
-    </div>
-
-    <!-- Right column: Alarm & Event Log -->
-    <div class="col">
-      <div class="card" style="height: 100%;">
-        <div class="card-title">PLC Alarm &amp; Event Log</div>
-        <div id="alarmList" style="max-height: 760px; overflow-y: auto;"></div>
-      </div>
-    </div>
-  </main>
+    </section>
+  </div>
 
   <script>
     let lastImagePath = null;
     let settingsInitialized = false;
+    let currentAlarmFilter = "ALL";
+    let latestData = null;
+
+    function switchWindow(winId) {
+      document.querySelectorAll(".window-view").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.remove("active"));
+      document.getElementById(winId).classList.add("active");
+      document.querySelector(`.nav-btn[data-win="${winId}"]`).classList.add("active");
+    }
+
+    function setAlarmFilter(sev) {
+      currentAlarmFilter = sev;
+      if (latestData) renderAlarms(latestData.alarms);
+    }
 
     function updateClock() {
       document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-GB");
@@ -589,34 +845,83 @@
       if (res.ok) render(await res.json());
     }
 
-    async function sendSettings() {
-      const payload = {
-        belt_speed_mps: parseFloat(document.getElementById("speedInput").value),
-        confidence_threshold: parseFloat(document.getElementById("threshInput").value),
-        defect_rate: parseFloat(document.getElementById("rateInput").value)
-      };
-      document.getElementById("speedVal").textContent = payload.belt_speed_mps.toFixed(2) + " m/s";
-      document.getElementById("threshVal").textContent = Math.round(payload.confidence_threshold * 100) + "%";
-      document.getElementById("rateVal").textContent = Math.round(payload.defect_rate * 100) + "%";
+    async function sendSetting(key, val) {
+      const num = parseFloat(val);
+      if (key === "belt_speed_mps") document.getElementById("speedVal").textContent = num.toFixed(2) + " m/s";
+      if (key === "confidence_threshold") document.getElementById("threshVal").textContent = Math.round(num * 100) + "%";
+      if (key === "defect_rate") document.getElementById("rateVal").textContent = Math.round(num * 100) + "%";
 
       const res = await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ [key]: num })
       });
       if (res.ok) render(await res.json());
     }
 
     function setLed(id, active, colorClass) {
       const el = document.getElementById(id);
-      el.className = "led" + (active ? " " + colorClass : "");
+      if (el) el.className = "led" + (active ? " " + colorClass : "");
+    }
+
+    function renderYieldChart(trend) {
+      const svg = document.getElementById("yieldChartSvg");
+      const info = document.getElementById("yieldChartInfo");
+      if (!trend || trend.length < 2) {
+        info.textContent = trend && trend.length === 1 ? `1 sample (${trend[0].yield}%)` : "Waiting for samples...";
+        svg.innerHTML = '<text x="250" y="80" text-anchor="middle" fill="#8b9bb0" font-family="Consolas" font-size="12">Start line to record live yield trend</text>';
+        return;
+      }
+      info.textContent = `Last ${trend.length} items | Latest: ${trend[trend.length - 1].yield}%`;
+      const padL = 36, padR = 12, padT = 14, padB = 22;
+      const w = 500 - padL - padR;
+      const h = 150 - padT - padB;
+      const pts = trend.map((p, idx) => {
+        const x = padL + (idx / (trend.length - 1)) * w;
+        const y = padT + ((100 - p.yield) / 100) * h;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${padT}" x2="${padL + w}" y2="${padT}" stroke="#263241" stroke-dasharray="4 4"/>
+        <line x1="${padL}" y1="${padT + h / 2}" x2="${padL + w}" y2="${padT + h / 2}" stroke="#263241" stroke-dasharray="4 4"/>
+        <line x1="${padL}" y1="${padT + h}" x2="${padL + w}" y2="${padT + h}" stroke="#475569"/>
+        <text x="6" y="${padT + 4}" fill="#8b9bb0" font-size="10" font-family="Consolas">100%</text>
+        <text x="12" y="${padT + h / 2 + 4}" fill="#8b9bb0" font-size="10" font-family="Consolas">50%</text>
+        <text x="18" y="${padT + h + 4}" fill="#8b9bb0" font-size="10" font-family="Consolas">0%</text>
+        <polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="${pts}" />
+      `;
+    }
+
+    function renderAlarms(alarms) {
+      let crit = 0, warn = 0, info = 0;
+      alarms.forEach(a => {
+        if (a.severity === "CRITICAL") crit++;
+        else if (a.severity === "WARN") warn++;
+        else info++;
+      });
+      document.getElementById("alarmCountCrit").textContent = crit;
+      document.getElementById("alarmCountWarn").textContent = warn;
+      document.getElementById("alarmCountInfo").textContent = info;
+
+      const filtered = currentAlarmFilter === "ALL"
+        ? alarms
+        : alarms.filter(a => a.severity === currentAlarmFilter);
+
+      document.getElementById("alarmList").innerHTML = filtered.length
+        ? filtered.map(a => `
+            <div class="alarm-item alarm-${a.severity}">
+              <div class="alarm-head"><span>${a.code} [${a.severity}]</span><span>${a.timestamp}</span></div>
+              <div>${a.message}</div>
+            </div>`).join("")
+        : '<div style="color: var(--muted); font-family: Consolas, monospace;">No events matching filter.</div>';
     }
 
     function render(data) {
-      const { plc, model, counters, latest, history, alarms } = data;
+      latestData = data;
+      const { plc, bins, model, counters, latest, history, alarms, yield_trend, uptime_s } = data;
 
       document.getElementById("modelMeta").textContent = `MODEL: ${model.architecture} (${model.device})`;
-
       const badge = document.getElementById("stateBadge");
       badge.textContent = plc.state;
       badge.className = "state-badge state-" + plc.state;
@@ -631,56 +936,48 @@
         settingsInitialized = true;
       }
 
-      setLed("coilMotor", plc.coils.motor_run, "on-green");
-      setLed("coilCam", plc.coils.camera_trigger, "on-blue");
-      setLed("coilReject", plc.coils.rejector_valve, "on-amber");
-      setLed("coilAlarm", plc.coils.alarm_beacon, "on-red");
+      // Main & Stats KPIs
+      ["main", "stat"].forEach(prefix => {
+        document.getElementById(prefix + "KpiTotal").textContent = counters.total;
+        document.getElementById(prefix + "KpiGood").textContent = counters.good;
+        document.getElementById(prefix + "KpiReject").textContent = counters.reject;
+        document.getElementById(prefix + "KpiYield").textContent = counters.yield_rate.toFixed(1) + "%";
+      });
 
-      // Conveyor mimic animation
-      const svg = document.getElementById("conveyorSvg");
-      if (plc.coils.motor_run) {
-        svg.classList.add("belt-running");
-        document.getElementById("beltStatusText").textContent = `RUNNING @ ${plc.belt_speed_mps.toFixed(2)} m/s`;
-      } else {
-        svg.classList.remove("belt-running");
-        document.getElementById("beltStatusText").textContent = plc.state;
-      }
+      // Conveyor mimics
+      const running = plc.coils.motor_run;
+      document.getElementById("mainSvg").classList.toggle("belt-running", running);
+      document.getElementById("p1Svg").classList.toggle("belt-running", running);
+      const beltLabel = running ? `RUNNING @ ${plc.belt_speed_mps.toFixed(2)} m/s` : plc.state;
+      document.getElementById("mainBeltStatus").textContent = beltLabel;
+      document.getElementById("p1BeltStatus").textContent = beltLabel;
 
-      document.getElementById("camBeam").setAttribute("opacity", plc.coils.camera_trigger ? "0.45" : "0.06");
-      const piston = document.getElementById("pistonRod");
-      piston.setAttribute("height", plc.coils.rejector_valve ? "64" : "22");
-      piston.setAttribute("fill", plc.coils.rejector_valve ? "#ef4444" : "#64748b");
+      const beamOp = plc.coils.camera_trigger ? "0.48" : "0.06";
+      document.getElementById("mainCamBeam").setAttribute("opacity", beamOp);
+      document.getElementById("p1CamBeam").setAttribute("opacity", beamOp);
 
-      // Consecutive defect interlock meter
-      document.getElementById("interlockText").textContent = `STREAK ${plc.consecutive_defects}/${plc.max_consecutive_defects}`;
-      for (let i = 1; i <= 3; i++) {
-        document.getElementById("slot" + i).className = "interlock-slot" + (plc.consecutive_defects >= i ? " active" : "");
-      }
+      const fired = plc.coils.rejector_valve;
+      document.getElementById("mainPistonRod").setAttribute("height", fired ? "64" : "22");
+      document.getElementById("mainPistonRod").setAttribute("fill", fired ? "#ef4444" : "#64748b");
+      document.getElementById("p2PistonRod").setAttribute("height", fired ? "66" : "24");
+      document.getElementById("p2PistonRod").setAttribute("fill", fired ? "#ef4444" : "#64748b");
+      document.getElementById("p2RejectStatus").textContent = fired ? "ACTUATED (DIVERTING)" : "RETRACTED";
+      document.getElementById("p2RejectStatus").style.color = fired ? "var(--red)" : "var(--muted)";
 
-      // KPIs
-      document.getElementById("kpiTotal").textContent = counters.total;
-      document.getElementById("kpiGood").textContent = counters.good;
-      document.getElementById("kpiReject").textContent = counters.reject;
-      document.getElementById("kpiYield").textContent = counters.yield_rate.toFixed(1) + "%";
+      // Main window summaries
+      document.getElementById("mainVisionSummary").textContent = latest
+        ? `Item #${latest.item_id}: ${latest.label.toUpperCase()} (${latest.confidence.toFixed(1)}%) | ${latest.inference_ms.toFixed(1)} ms`
+        : "Waiting for first sample...";
+      document.getElementById("mainSortSummary").textContent =
+        `Reject bin: ${bins.reject_count}/${bins.capacity} | Interlock streak: ${plc.consecutive_defects}/${plc.max_consecutive_defects}`;
+      document.getElementById("mainAlarmSummary").textContent = alarms.length
+        ? `${alarms[0].code} [${alarms[0].severity}] ${alarms[0].message}`
+        : "No alarms recorded.";
 
-      // Defect breakdown bars
-      const defectContainer = document.getElementById("defectBars");
-      const totalDefects = Math.max(1, Object.values(counters.defects).reduce((a, b) => a + b, 0));
-      defectContainer.innerHTML = Object.entries(counters.defects)
-        .map(([name, count]) => {
-          const pct = (count / totalDefects) * 100;
-          return `
-            <div class="prob-row">
-              <div class="prob-head"><span>${name}</span><span>${count}</span></div>
-              <div class="bar-bg"><div class="bar-fill defect-bar" style="width:${count ? pct : 0}%"></div></div>
-            </div>`;
-        })
-        .join("");
-
-      // Vision frame & probabilities
+      // Process 1: Vision frame & probabilities
       const camFrame = document.getElementById("camFrame");
       if (latest) {
-        document.getElementById("latencyMeta").textContent = `ITEM #${latest.item_id} | ${latest.inference_ms.toFixed(1)} ms`;
+        document.getElementById("p1LatencyMeta").textContent = `ITEM #${latest.item_id} | ${latest.inference_ms.toFixed(1)} ms`;
         camFrame.className = "cam-frame " + (latest.is_defect ? "reject" : "pass");
         if (latest.image_path !== lastImagePath) {
           camFrame.innerHTML = `<img src="/api/image?path=${encodeURIComponent(latest.image_path)}" alt="capture">`;
@@ -703,10 +1000,9 @@
                 <div class="prob-head"><span>${cls}</span><span>${p.toFixed(1)}%</span></div>
                 <div class="bar-bg"><div class="bar-fill ${clsStyle}" style="width:${p}%"></div></div>
               </div>`;
-          })
-          .join("");
+          }).join("");
       } else {
-        document.getElementById("latencyMeta").textContent = "LATENCY: -- ms";
+        document.getElementById("p1LatencyMeta").textContent = "LATENCY: -- ms";
         camFrame.className = "cam-frame";
         camFrame.innerHTML = '<div class="cam-placeholder">Waiting for trigger...</div>';
         lastImagePath = null;
@@ -716,27 +1012,106 @@
         document.getElementById("probBars").innerHTML = "";
       }
 
-      // Inspection table
-      document.getElementById("historyBody").innerHTML = history
-        .map(r => `
-          <tr>
-            <td>${r.item_id}</td>
-            <td>${r.timestamp}</td>
-            <td>${r.label}</td>
-            <td>${r.confidence.toFixed(1)}%</td>
-            <td>${r.inference_ms.toFixed(1)} ms</td>
-            <td style="color:${r.is_defect ? "var(--red)" : "var(--green)"}; font-weight:700;">${r.action}</td>
-          </tr>`)
-        .join("");
+      // Process 2: Bins, interlock, rejected items
+      const passPct = Math.min(100, (bins.pass_count / bins.capacity) * 100);
+      const rejPct = Math.min(100, (bins.reject_count / bins.capacity) * 100);
+      document.getElementById("passBinText").textContent = `${bins.pass_count} / ${bins.capacity}`;
+      document.getElementById("passBinBar").style.width = passPct + "%";
+      document.getElementById("rejectBinText").textContent = `${bins.reject_count} / ${bins.capacity}`;
+      document.getElementById("rejectBinBar").style.width = rejPct + "%";
+      const binAlert = document.getElementById("binAlertBadge");
+      binAlert.textContent = bins.reject_count >= bins.capacity ? "REJECT BIN FULL" : "NORMAL";
+      binAlert.style.color = bins.reject_count >= bins.capacity ? "var(--red)" : "var(--green)";
 
-      // Alarms
-      document.getElementById("alarmList").innerHTML = alarms
-        .map(a => `
-          <div class="alarm-item alarm-${a.severity}">
-            <div class="alarm-head"><span>${a.code} [${a.severity}]</span><span>${a.timestamp}</span></div>
-            <div>${a.message}</div>
-          </div>`)
-        .join("");
+      document.getElementById("p2StreakText").textContent = `${plc.consecutive_defects} / ${plc.max_consecutive_defects}`;
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById("slot" + i).className = "interlock-slot" + (plc.consecutive_defects >= i ? " active" : "");
+      }
+
+      const rejectedOnly = history.filter(r => r.is_defect);
+      document.getElementById("rejectHistoryBody").innerHTML = rejectedOnly.length
+        ? rejectedOnly.map(r => `
+            <tr>
+              <td>${r.item_id}</td>
+              <td>${r.timestamp}</td>
+              <td>${r.label}</td>
+              <td>${r.confidence.toFixed(1)}%</td>
+              <td style="color: var(--red); font-weight: 700;">${r.action}</td>
+            </tr>`).join("")
+        : '<tr><td colspan="5" style="color: var(--muted);">No rejected items in current batch.</td></tr>';
+
+      // Statistics: yield chart, defect distribution, full table
+      renderYieldChart(yield_trend);
+      const totalDefects = Math.max(1, Object.values(counters.defects).reduce((a, b) => a + b, 0));
+      document.getElementById("defectBars").innerHTML = Object.entries(counters.defects)
+        .map(([name, count]) => {
+          const pct = (count / totalDefects) * 100;
+          return `
+            <div class="prob-row">
+              <div class="prob-head"><span>${name}</span><span>${count}</span></div>
+              <div class="bar-bg"><div class="bar-fill defect-bar" style="width:${count ? pct : 0}%"></div></div>
+            </div>`;
+        }).join("");
+
+      document.getElementById("historyBody").innerHTML = history.length
+        ? history.map(r => `
+            <tr>
+              <td>${r.item_id}</td>
+              <td>${r.timestamp}</td>
+              <td>${r.label}</td>
+              <td>${r.confidence.toFixed(1)}%</td>
+              <td>${r.inference_ms.toFixed(1)} ms</td>
+              <td style="color:${r.is_defect ? "var(--red)" : "var(--green)"}; font-weight:700;">${r.action}</td>
+            </tr>`).join("")
+        : '<tr><td colspan="6" style="color: var(--muted);">No inspections recorded yet.</td></tr>';
+
+      // PLC Simulation: State machine, I/O, registers
+      document.getElementById("smStopped").className = "sm-node" + (plc.state === "STOPPED" ? " active-STOPPED" : "");
+      document.getElementById("smRunning").className = "sm-node" + (plc.state === "RUNNING" ? " active-RUNNING" : "");
+      document.getElementById("smFault").className = "sm-node" + (plc.state === "FAULT" ? " active-FAULT" : "");
+      document.getElementById("smEstop").className = "sm-node" + (plc.state === "E-STOP" ? " active-E-STOP" : "");
+
+      setLed("inStart", plc.inputs.start_pb, "on-green");
+      setLed("inStop", plc.inputs.stop_pb, "on-amber");
+      setLed("inEstopNc", plc.inputs.estop_nc, "on-green");
+      setLed("inPhoto", plc.inputs.photo_sensor, "on-blue");
+      setLed("inRejectConfirm", plc.inputs.reject_confirm, "on-amber");
+      setLed("inBinFull", plc.inputs.bin_full, "on-red");
+
+      setLed("coilMotor", plc.coils.motor_run, "on-green");
+      setLed("coilCam", plc.coils.camera_trigger, "on-blue");
+      setLed("coilReject", plc.coils.rejector_valve, "on-amber");
+      setLed("coilAlarm", plc.coils.alarm_beacon, "on-red");
+
+      document.getElementById("regState").textContent = plc.state;
+      document.getElementById("regSpeed").textContent = plc.belt_speed_mps.toFixed(2) + " m/s";
+      document.getElementById("regThresh").textContent = Math.round(plc.confidence_threshold * 100) + "%";
+      document.getElementById("regTotal").textContent = counters.total;
+      document.getElementById("regStreak").textContent = `${plc.consecutive_defects} / ${plc.max_consecutive_defects}`;
+      document.getElementById("regYield").textContent = counters.yield_rate.toFixed(1) + "%";
+
+      // Alarms & Diagnostics
+      renderAlarms(alarms);
+      document.getElementById("diagArch").textContent = model.architecture;
+      document.getElementById("diagDevice").textContent = model.device;
+      document.getElementById("diagAvgMs").textContent = model.avg_inference_ms ? model.avg_inference_ms.toFixed(2) + " ms" : "-- ms";
+      document.getElementById("diagSamples").textContent = `${model.good_samples + model.defect_samples} (${model.good_samples} good / ${model.defect_samples} defect)`;
+      document.getElementById("diagUptime").textContent = `${uptime_s} s`;
+    }
+
+    async function loadEval() {
+      try {
+        const res = await fetch("/api/eval");
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById("evalReportText").textContent = data.report;
+        if (data.metrics && data.metrics.best_val_acc) {
+          const pct = data.metrics.best_val_acc <= 1
+            ? (data.metrics.best_val_acc * 100).toFixed(2) + "%"
+            : Number(data.metrics.best_val_acc).toFixed(2) + "%";
+          document.getElementById("diagValAcc").textContent = pct;
+        }
+      } catch (_) {}
     }
 
     async function poll() {
@@ -746,6 +1121,7 @@
       } catch (_) {}
     }
 
+    loadEval();
     poll();
     setInterval(poll, 350);
   </script>
