@@ -1,3 +1,6 @@
+
+
+
 # Fabric Defect Vision & SCADA Simulator
 
 Inline optical defect inspection system combining a fine-tuned ResNet18 classifier with a simulated PLC conveyor controller and a browser-based SCADA HMI.
@@ -12,6 +15,7 @@ The system simulates an automated textile inspection station (`LINE-01`):
 
 ![SCADA HMI](results/scada_hmi.png)
 
+https://github.com/user-attachments/assets/1552a3d1-cfce-48ad-b080-9d34342bb3f8
 ## Project Structure
 
 ```text
