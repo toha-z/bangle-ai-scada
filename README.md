@@ -1,6 +1,3 @@
-
-
-
 # Fabric Defect Vision & SCADA Simulator
 
 Inline optical defect inspection system combining a fine-tuned ResNet18 classifier with a simulated PLC conveyor controller and a browser-based SCADA HMI.
@@ -13,9 +10,11 @@ The system simulates an automated textile inspection station (`LINE-01`):
 - **PLC logic (`scada/plc.py`):** Tracks conveyor state (`STOPPED`, `RUNNING`, `FAULT`, `E-STOP`), digital output coils (`Q0.0`–`Q0.3`), batch counters, rejector actuation, and a consecutive-defect line interlock (trips to `FAULT` after 3 consecutive rejects).
 - **Web SCADA HMI (`scada/server.py`, `scada/dashboard.html`):** Built on Python's standard HTTP server with live polling, animated conveyor mimic, operator controls, alarm/event log, defect injection for testing interlocks, and CSV log export.
 
-![SCADA HMI](results/scada_hmi.png)
+https://github.com/user-attachments/assets/6428fa34-be7e-44b9-a2b0-d5f2134ee448
 
-https://github.com/user-attachments/assets/1552a3d1-cfce-48ad-b080-9d34342bb3f8
+
+
+
 ## Project Structure
 
 ```text
