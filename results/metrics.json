@@ -1,0 +1,15 @@
+{
+  "architecture": "resnet18",
+  "best_val_accuracy_pct": 96.78,
+  "epochs": 8,
+  "train_samples": 20478,
+  "val_samples": 5122,
+  "classes": [
+    "good",
+    "hole",
+    "objects",
+    "oil spot",
+    "thread error"
+  ],
+  "training_time_sec": 217.1
+}
