@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LINE-01 Vision Inspection SCADA</title>
+  <style>
+    :root {
+      --bg: #0d1218;
+      --panel: #151c24;
+      --panel-alt: #1a232e;
+      --border: #263241;
+      --text: #e2e8f0;
+      --muted: #8b9bb0;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 13px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--muted);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .state-badge {
+      padding: 4px 12px;
+      border-radius: 3px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      letter-spacing: 0.08em;
+      font-size: 12px;
+      border: 1px solid transparent;
+    }
+
+    .state-STOPPED { background: rgba(245, 158, 11, 0.15); color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
+    .state-RUNNING { background: rgba(34, 197, 94, 0.15); color: var(--green); border-color: rgba(34, 197, 94, 0.4); }
+    .state-FAULT, .state-E-STOP {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.6);
+      animation: pulse-red 1s infinite;
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 310px 1fr 340px;
+      gap: 14px;
+      padding: 14px 20px 20px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 9px 10px;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text);
+      background: var(--panel-alt);
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    button:hover { background: #222e3c; }
+    button:active { transform: translateY(1px); }
+
+    .btn-start { background: #14532d; border-color: #22c55e; color: #dcfce7; }
+    .btn-start:hover { background: #166534; }
+    .btn-stop { background: #451a03; border-color: #f59e0b; color: #fef3c7; }
+    .btn-stop:hover { background: #78350f; }
+    .btn-estop {
+      grid-column: span 2;
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fee2e2;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      padding: 11px;
+    }
+    .btn-estop:hover { background: #991b1b; }
+    .btn-reset { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; }
+    .btn-reset:hover { background: #075985; }
+    .btn-warn { border-color: #b45309; color: #fcd34d; }
+
+    .control-row {
+      margin-top: 12px;
+    }
+
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+      font-family: Consolas, monospace;
+    }
+
+    .control-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .coil-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .coil {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #334155;
+      border: 1px solid #475569;
+    }
+
+    .led.on-green { background: var(--green); box-shadow: 0 0 8px var(--green); border-color: #86efac; }
+    .led.on-blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); border-color: #bae6fd; }
+    .led.on-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); border-color: #fde68a; }
+    .led.on-red { background: var(--red); box-shadow: 0 0 8px var(--red); border-color: #fca5a5; }
+
+    .conveyor-box {
+      background: #0a0f14;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+    }
+
+    .belt-track {
+      stroke-dasharray: 12 10;
+    }
+
+    .belt-running .belt-track {
+      animation: belt-move 0.6s linear infinite;
+    }
+
+    @keyframes belt-move {
+      from { stroke-dashoffset: 22; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .vision-grid {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .cam-frame {
+      width: 230px;
+      height: 230px;
+      background: #090d12;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .cam-frame.pass { border-color: var(--green); }
+    .cam-frame.reject { border-color: var(--red); }
+
+    .cam-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cam-placeholder {
+      color: var(--muted);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .verdict-label {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      text-transform: uppercase;
+    }
+
+    .verdict-pass { color: var(--green); }
+    .verdict-reject { color: var(--red); }
+
+    .prob-row {
+      margin-bottom: 7px;
+    }
+
+    .prob-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .bar-bg {
+      height: 7px;
+      background: #0a0f14;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--blue);
+      transition: width 0.2s;
+    }
+
+    .bar-fill.defect-bar { background: var(--red); }
+    .bar-fill.good-bar { background: var(--green); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      margin-top: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 6px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 10.5px;
+      text-transform: uppercase;
+    }
+
+    .scroll-box {
+      max-height: 245px;
+      overflow-y: auto;
+    }
+
+    .alarm-item {
+      padding: 6px 8px;
+      border-left: 3px solid var(--blue);
+      background: var(--panel-alt);
+      margin-bottom: 6px;
+      border-radius: 0 3px 3px 0;
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+
+    .alarm-WARN { border-left-color: var(--amber); }
+    .alarm-CRITICAL { border-left-color: var(--red); background: rgba(239, 68, 68, 0.1); }
+
+    .alarm-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .interlock-meter {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .interlock-slot {
+      flex: 1;
+      height: 8px;
+      background: #0a0f14;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+    }
+
+    .interlock-slot.active {
+      background: var(--red);
+      border-color: #fca5a5;
+    }
+
+    @media (max-width: 1200px) {
+      main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>LINE-01 // FABRIC DEFECT VISION SCADA</h1>
+      <span id="stateBadge" class="state-badge state-STOPPED">STOPPED</span>
+    </div>
+    <div class="meta">
+      <span id="modelMeta">MODEL: ResNet18</span>
+      <span id="clock">--:--:--</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left column: Operator Controls & PLC I/O -->
+    <div class="col">
+      <div class="card">
+        <div class="card-title">PLC Operator Panel</div>
+        <div class="btn-grid">
+          <button class="btn-start" onclick="sendControl('start')">START LINE</button>
+          <button class="btn-stop" onclick="sendControl('stop')">STOP LINE</button>
+          <button class="btn-reset" onclick="sendControl('reset_fault')">RESET FAULT</button>
+          <button onclick="sendControl('reset_counters')">CLEAR BATCH</button>
+          <button onclick="sendControl('step')">SINGLE INSPECT</button>
+          <button class="btn-warn" onclick="sendControl('inject_defect')">INJECT DEFECT</button>
+          <button class="btn-estop" onclick="sendControl('estop')">EMERGENCY STOP (E-STOP)</button>
+        </div>
+
+        <div class="control-row">
+          <label><span>Belt Speed</span><span id="speedVal">0.60 m/s</span></label>
+          <input id="speedInput" type="range" min="0.2" max="1.5" step="0.1" value="0.6" onchange="sendSettings()">
+        </div>
+
+        <div class="control-row">
+          <label><span>Confidence Threshold</span><span id="threshVal">70%</span></label>
+          <input id="threshInput" type="range" min="0.50" max="0.99" step="0.01" value="0.70" onchange="sendSettings()">
+        </div>
+
+        <div class="control-row">
+          <label><span>Sim Defect Feed Rate</span><span id="rateVal">25%</span></label>
+          <input id="rateInput" type="range" min="0.00" max="1.00" step="0.05" value="0.25" onchange="sendSettings()">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>PLC Digital Outputs (Coils)</span>
+          <span id="interlockText" style="font-family: Consolas, monospace;">STREAK 0/3</span>
+        </div>
+        <div class="coil-list">
+          <div class="coil"><span>Q0.0 CONVEYOR_MOTOR</span><span id="coilMotor" class="led"></span></div>
+          <div class="coil"><span>Q0.1 CAMERA_TRIGGER</span><span id="coilCam" class="led"></span></div>
+          <div class="coil"><span>Q0.2 REJECTOR_VALVE</span><span id="coilReject" class="led"></span></div>
+          <div class="coil"><span>Q0.3 ALARM_BEACON</span><span id="coilAlarm" class="led"></span></div>
+        </div>
+        <div style="margin-top: 12px; font-size: 11px; color: var(--muted);">
+          Consecutive Reject Interlock
+          <div class="interlock-meter">
+            <div id="slot1" class="interlock-slot"></div>
+            <div id="slot2" class="interlock-slot"></div>
+            <div id="slot3" class="interlock-slot"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Defect Distribution</div>
+        <div id="defectBars"></div>
+      </div>
+    </div>
+
+    <!-- Center column: Conveyor Mimic, Live Vision Feed, KPIs -->
+    <div class="col">
+      <div class="card">
+        <div class="card-title">
+          <span>Conveyor Mimic Diagram</span>
+          <span id="beltStatusText" style="font-family: Consolas, monospace;">MOTOR IDLE</span>
+        </div>
+        <div class="conveyor-box">
+          <svg id="conveyorSvg" viewBox="0 0 680 155" width="100%" height="150">
+            <!-- Vision Camera Unit -->
+            <rect x="215" y="10" width="90" height="32" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+            <text x="260" y="30" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Consolas">CAM-01</text>
+            <polygon id="camBeam" points="242,42 278,42 295,88 225,88" fill="#38bdf8" opacity="0.06"/>
+
+            <!-- Rejector Actuator -->
+            <rect x="435" y="10" width="96" height="32" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+            <text x="483" y="30" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Consolas">REJECTOR</text>
+            <rect id="pistonRod" x="479" y="42" width="8" height="22" fill="#64748b"/>
+
+            <!-- Conveyor Belt Frame -->
+            <rect x="24" y="88" width="632" height="26" rx="13" fill="#182230" stroke="#475569" stroke-width="2"/>
+            <line class="belt-track" x1="40" y1="101" x2="640" y2="101" stroke="#38bdf8" stroke-width="3" opacity="0.7"/>
+            <circle cx="38" cy="101" r="8" fill="#334155" stroke="#64748b"/>
+            <circle cx="642" cy="101" r="8" fill="#334155" stroke="#64748b"/>
+
+            <!-- Status Indicators on Diagram -->
+            <rect x="443" y="124" width="80" height="24" rx="2" fill="#2b1215" stroke="#7f1d1d"/>
+            <text x="483" y="140" text-anchor="middle" fill="#fca5a5" font-size="10" font-family="Consolas">REJECT BIN</text>
+
+            <rect x="575" y="124" width="80" height="24" rx="2" fill="#0d291a" stroke="#166534"/>
+            <text x="615" y="140" text-anchor="middle" fill="#86efac" font-size="10" font-family="Consolas">PASS OUT</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Inspected</div><div id="kpiTotal" class="kpi-val">0</div></div>
+        <div class="kpi"><div class="kpi-label">Passed</div><div id="kpiGood" class="kpi-val" style="color: var(--green);">0</div></div>
+        <div class="kpi"><div class="kpi-label">Rejected</div><div id="kpiReject" class="kpi-val" style="color: var(--red);">0</div></div>
+        <div class="kpi"><div class="kpi-label">Yield Rate</div><div id="kpiYield" class="kpi-val">100.0%</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Live Optical Inspection (CAM-01)</span>
+          <span id="latencyMeta" style="font-family: Consolas, monospace;">LATENCY: -- ms</span>
+        </div>
+        <div class="vision-grid">
+          <div id="camFrame" class="cam-frame">
+            <div class="cam-placeholder">Waiting for trigger...</div>
+          </div>
+          <div>
+            <div class="verdict-row">
+              <span id="verdictLabel" class="verdict-label">IDLE</span>
+              <span id="verdictAction" style="font-family: Consolas, monospace; font-weight: 700;">--</span>
+            </div>
+            <div id="probBars"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Recent Inspections</span>
+          <button style="padding: 4px 8px; font-size: 11px;" onclick="window.location='/api/export'">EXPORT CSV</button>
+        </div>
+        <div class="scroll-box">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Time</th>
+                <th>Class</th>
+                <th>Conf</th>
+                <th>Latency</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column: Alarm & Event Log -->
+    <div class="col">
+      <div class="card" style="height: 100%;">
+        <div class="card-title">PLC Alarm &amp; Event Log</div>
+        <div id="alarmList" style="max-height: 760px; overflow-y: auto;"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let lastImagePath = null;
+    let settingsInitialized = false;
+
+    function updateClock() {
+      document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-GB");
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    async function sendControl(action) {
+      const res = await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action })
+      });
+      if (res.ok) render(await res.json());
+    }
+
+    async function sendSettings() {
+      const payload = {
+        belt_speed_mps: parseFloat(document.getElementById("speedInput").value),
+        confidence_threshold: parseFloat(document.getElementById("threshInput").value),
+        defect_rate: parseFloat(document.getElementById("rateInput").value)
+      };
+      document.getElementById("speedVal").textContent = payload.belt_speed_mps.toFixed(2) + " m/s";
+      document.getElementById("threshVal").textContent = Math.round(payload.confidence_threshold * 100) + "%";
+      document.getElementById("rateVal").textContent = Math.round(payload.defect_rate * 100) + "%";
+
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) render(await res.json());
+    }
+
+    function setLed(id, active, colorClass) {
+      const el = document.getElementById(id);
+      el.className = "led" + (active ? " " + colorClass : "");
+    }
+
+    function render(data) {
+      const { plc, model, counters, latest, history, alarms } = data;
+
+      document.getElementById("modelMeta").textContent = `MODEL: ${model.architecture} (${model.device})`;
+
+      const badge = document.getElementById("stateBadge");
+      badge.textContent = plc.state;
+      badge.className = "state-badge state-" + plc.state;
+
+      if (!settingsInitialized) {
+        document.getElementById("speedInput").value = plc.belt_speed_mps;
+        document.getElementById("threshInput").value = plc.confidence_threshold;
+        document.getElementById("rateInput").value = plc.defect_rate;
+        document.getElementById("speedVal").textContent = plc.belt_speed_mps.toFixed(2) + " m/s";
+        document.getElementById("threshVal").textContent = Math.round(plc.confidence_threshold * 100) + "%";
+        document.getElementById("rateVal").textContent = Math.round(plc.defect_rate * 100) + "%";
+        settingsInitialized = true;
+      }
+
+      setLed("coilMotor", plc.coils.motor_run, "on-green");
+      setLed("coilCam", plc.coils.camera_trigger, "on-blue");
+      setLed("coilReject", plc.coils.rejector_valve, "on-amber");
+      setLed("coilAlarm", plc.coils.alarm_beacon, "on-red");
+
+      // Conveyor mimic animation
+      const svg = document.getElementById("conveyorSvg");
+      if (plc.coils.motor_run) {
+        svg.classList.add("belt-running");
+        document.getElementById("beltStatusText").textContent = `RUNNING @ ${plc.belt_speed_mps.toFixed(2)} m/s`;
+      } else {
+        svg.classList.remove("belt-running");
+        document.getElementById("beltStatusText").textContent = plc.state;
+      }
+
+      document.getElementById("camBeam").setAttribute("opacity", plc.coils.camera_trigger ? "0.45" : "0.06");
+      const piston = document.getElementById("pistonRod");
+      piston.setAttribute("height", plc.coils.rejector_valve ? "64" : "22");
+      piston.setAttribute("fill", plc.coils.rejector_valve ? "#ef4444" : "#64748b");
+
+      // Consecutive defect interlock meter
+      document.getElementById("interlockText").textContent = `STREAK ${plc.consecutive_defects}/${plc.max_consecutive_defects}`;
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById("slot" + i).className = "interlock-slot" + (plc.consecutive_defects >= i ? " active" : "");
+      }
+
+      // KPIs
+      document.getElementById("kpiTotal").textContent = counters.total;
+      document.getElementById("kpiGood").textContent = counters.good;
+      document.getElementById("kpiReject").textContent = counters.reject;
+      document.getElementById("kpiYield").textContent = counters.yield_rate.toFixed(1) + "%";
+
+      // Defect breakdown bars
+      const defectContainer = document.getElementById("defectBars");
+      const totalDefects = Math.max(1, Object.values(counters.defects).reduce((a, b) => a + b, 0));
+      defectContainer.innerHTML = Object.entries(counters.defects)
+        .map(([name, count]) => {
+          const pct = (count / totalDefects) * 100;
+          return `
+            <div class="prob-row">
+              <div class="prob-head"><span>${name}</span><span>${count}</span></div>
+              <div class="bar-bg"><div class="bar-fill defect-bar" style="width:${count ? pct : 0}%"></div></div>
+            </div>`;
+        })
+        .join("");
+
+      // Vision frame & probabilities
+      const camFrame = document.getElementById("camFrame");
+      if (latest) {
+        document.getElementById("latencyMeta").textContent = `ITEM #${latest.item_id} | ${latest.inference_ms.toFixed(1)} ms`;
+        camFrame.className = "cam-frame " + (latest.is_defect ? "reject" : "pass");
+        if (latest.image_path !== lastImagePath) {
+          camFrame.innerHTML = `<img src="/api/image?path=${encodeURIComponent(latest.image_path)}" alt="capture">`;
+          lastImagePath = latest.image_path;
+        }
+        const vLabel = document.getElementById("verdictLabel");
+        vLabel.textContent = `${latest.label} (${latest.confidence.toFixed(1)}%)`;
+        vLabel.className = "verdict-label " + (latest.is_defect ? "verdict-reject" : "verdict-pass");
+
+        const vAct = document.getElementById("verdictAction");
+        vAct.textContent = latest.action;
+        vAct.style.color = latest.is_defect ? "var(--red)" : "var(--green)";
+
+        document.getElementById("probBars").innerHTML = Object.entries(latest.probabilities)
+          .sort((a, b) => b[1] - a[1])
+          .map(([cls, p]) => {
+            const clsStyle = cls.toLowerCase() === "good" ? "good-bar" : "defect-bar";
+            return `
+              <div class="prob-row">
+                <div class="prob-head"><span>${cls}</span><span>${p.toFixed(1)}%</span></div>
+                <div class="bar-bg"><div class="bar-fill ${clsStyle}" style="width:${p}%"></div></div>
+              </div>`;
+          })
+          .join("");
+      } else {
+        document.getElementById("latencyMeta").textContent = "LATENCY: -- ms";
+        camFrame.className = "cam-frame";
+        camFrame.innerHTML = '<div class="cam-placeholder">Waiting for trigger...</div>';
+        lastImagePath = null;
+        document.getElementById("verdictLabel").textContent = "IDLE";
+        document.getElementById("verdictLabel").className = "verdict-label";
+        document.getElementById("verdictAction").textContent = "--";
+        document.getElementById("probBars").innerHTML = "";
+      }
+
+      // Inspection table
+      document.getElementById("historyBody").innerHTML = history
+        .map(r => `
+          <tr>
+            <td>${r.item_id}</td>
+            <td>${r.timestamp}</td>
+            <td>${r.label}</td>
+            <td>${r.confidence.toFixed(1)}%</td>
+            <td>${r.inference_ms.toFixed(1)} ms</td>
+            <td style="color:${r.is_defect ? "var(--red)" : "var(--green)"}; font-weight:700;">${r.action}</td>
+          </tr>`)
+        .join("");
+
+      // Alarms
+      document.getElementById("alarmList").innerHTML = alarms
+        .map(a => `
+          <div class="alarm-item alarm-${a.severity}">
+            <div class="alarm-head"><span>${a.code} [${a.severity}]</span><span>${a.timestamp}</span></div>
+            <div>${a.message}</div>
+          </div>`)
+        .join("");
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/state");
+        if (res.ok) render(await res.json());
+      } catch (_) {}
+    }
+
+    poll();
+    setInterval(poll, 350);
+  </script>
+</body>
+</html>
